@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102a31">
+<title>1980 시안 · 1장 「갑자기」</title>
+<!--
+  EXPLORE 시안 — democracy-1980 v1.6 재설계 「조사한다 → 반박한다 → 고쳐 쓴다」 1장 완주형.
+  · 정본 게임(democracy-1980/index.html)과 별개. 서버 저장·POST·localStorage 없음.
+  · 사료 본문(A-S1~3, B-S1, B-X1)과 패널 ① 복원 문장은 정본 index.html 값을 그대로 씀.
+  · 자료 제목은 GPT v1.6 교차 검토 규칙대로 「생산자 · 생산 시점 · 문서 성격」만, 사건일·내용은 열어야 보임.
+  · 지우 대사 V1·V3는 v1.5 정본, 그 밖의 대사(R1-*)는 시안(미승인).
+  · 지우 스크랩은 2026년 가상 소품이며 특정 기사가 삭제됐다고 단정하지 않음(v1.5 §1).
+-->
+<style>
+:root{--ink:#19343b;--dark:#102a31;--teal:#315d63;--green:#2c655b;--warn:#a44b3c;--wall:#ece6d9;--wall-d:#ddd4c2;--paper:#fbf8f0;--brass:#b88a52;--line:#cfc6b3;--tag:#e9d9b4;--tag-d:#b89a5e;--old:#6e4a2a;--late:#345269}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--dark);color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #f1b870;outline-offset:2px}
+button:disabled{cursor:not-allowed}
+.hidden{display:none!important}
+
+/* ===== VN 장면 ===== */
+.vn{position:fixed;inset:0;z-index:40;background:#0b1f24;display:flex;flex-direction:column;justify-content:flex-end}
+.vn img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 35%}
+.vn::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,36,.05) 30%,rgba(11,31,36,.85) 100%);pointer-events:none}
+.vn .credit{position:absolute;right:12px;top:12px;z-index:2;font-size:.68rem;background:rgba(16,42,49,.75);color:#e9efed;padding:3px 8px;border-radius:4px}
+.vn .chap{position:absolute;left:28px;top:22px;z-index:2;color:#f3e6c8;font-weight:800;letter-spacing:.14em;font-size:.78rem}
+.vn .chap b{display:block;font-family:Georgia,"Noto Serif KR",serif;font-size:1.9rem;letter-spacing:-.02em;color:#fff;margin-top:4px}
+.vnbox{position:relative;z-index:3;margin:0 auto 26px;width:min(900px,calc(100% - 32px));background:rgba(255,253,247,.97);border-radius:10px;border-top:5px solid var(--brass);box-shadow:0 18px 40px rgba(0,0,0,.35);padding:16px 20px 16px 132px;min-height:150px}
+.vnbox .face{position:absolute;left:18px;top:-34px;width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid #fffdf7;box-shadow:0 6px 14px rgba(0,0,0,.3);background:#20454b}
+.vnbox .who{font-weight:850;font-size:1rem}.vnbox .who small{font-weight:600;color:#6b7c7f;font-size:.74rem;margin-left:6px}
+.vnbox .line{font-size:1.18rem;font-weight:650;margin:6px 0 10px;min-height:3.4em;word-break:keep-all}
+.vnbox .note{display:inline-block;font-size:.66rem;color:#8d6b3a;background:#f5eee0;border-radius:3px;padding:1px 6px}
+.vnbox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.vnbtn{min-height:48px;padding:8px 20px;border-radius:8px;border:1px solid #c6b893;background:#fff;font-weight:800}
+.vnbtn.main{background:var(--dark);color:#fff;border-color:var(--dark)}
+.choices{display:grid;gap:8px;margin:4px 0 6px}
+.choices button{text-align:left;min-height:52px;padding:10px 16px;border-radius:8px;border:2px solid #d8ccb0;background:#fff;font-weight:750;font-size:1.02rem}
+.choices button:hover{border-color:var(--green);background:#eef6f1}
+.draftcard{position:absolute;z-index:2;right:28px;top:70px;background:var(--paper);padding:12px 16px;border-radius:4px;box-shadow:0 14px 28px rgba(0,0,0,.35);transform:rotate(1.2deg);max-width:340px}
+.draftcard small{display:block;font-size:.68rem;color:#8a7d64}
+.draftcard ol{margin:6px 0 4px;padding-left:20px;font-size:.98rem}
+.draftcard li.focus{background:#fff2a8;font-weight:800}
+.draftcard .tagx{font-size:.66rem;color:#856339;background:#f5eee0;border-radius:3px;padding:1px 6px}
+
+/* ===== 조사 무대 ===== */
+.game{position:relative;height:100vh;height:100dvh;display:grid;grid-template-rows:52px minmax(0,1fr) auto;overflow:hidden}
+.bar{display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--dark);color:#eef3f1;border-bottom:3px solid #bdac8a}
+.wordmark{font-weight:850;letter-spacing:.1em;font-size:.86rem;white-space:nowrap}.wordmark em{font-style:normal;color:#d3ba8c}
+.proto{font-size:.7rem;font-weight:800;background:#6e3c37;color:#fff;border-radius:4px;padding:3px 8px;white-space:nowrap}
+.steps{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.steps span{font-size:.74rem;font-weight:750;padding:4px 10px;border-radius:20px;background:#21434a;color:#8fa9a8}
+.steps span.on{background:#e9dfc6;color:#2c4a4a}
+.steps span.done{background:#2c655b;color:#e8f3ef}
+.talkbtn{min-height:36px;border-radius:18px;border:1px solid #4b6a6e;background:#21434a;color:#eef3f1;font-size:.8rem;font-weight:750;padding:4px 12px;display:flex;gap:6px;align-items:center}
+.talkbtn img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+
+.stage{display:grid;grid-template-columns:250px minmax(0,1fr) 410px;min-height:0;position:relative;
+  background:radial-gradient(ellipse 35% 60% at 50% 0%,rgba(255,244,214,.7),transparent 70%),linear-gradient(180deg,var(--wall),var(--wall-d))}
+.col{min-height:0;overflow:auto;padding:14px}
+.col h2{margin:0 0 8px;font-size:.8rem;letter-spacing:.08em;color:#6b5e45}
+.places{display:grid;gap:8px}
+.place{position:relative;text-align:left;border:1px solid #d1c5a8;border-radius:8px;background:#fbf7ec;padding:10px 12px;min-height:62px;display:grid;grid-template-columns:30px 1fr;gap:2px 8px;align-items:center}
+.place .ic{grid-row:1/3;font-size:1.3rem;text-align:center}
+.place b{font-size:.92rem}.place small{font-size:.72rem;color:#6b5e45}
+.place.on{background:#fff;border:2px solid var(--green);box-shadow:0 6px 14px rgba(44,101,91,.14)}
+.place .rec{position:absolute;right:8px;top:-8px;font-size:.62rem;font-weight:850;background:#f1b870;color:#3d2a08;border-radius:10px;padding:1px 7px}
+.place .cnt{position:absolute;right:8px;bottom:6px;font-size:.66rem;color:#2c655b;font-weight:800}
+.memo{margin-top:14px;background:#fff7c4;color:#3f3612;font-size:1rem;line-height:1.5;padding:10px 12px 9px;transform:rotate(-.8deg);box-shadow:0 6px 12px rgba(80,70,20,.16);position:relative}
+.memo::before{content:"";position:absolute;top:-6px;left:50%;width:46px;height:14px;margin-left:-23px;background:rgba(255,255,255,.6)}
+.memo span{display:block;font-size:.76rem;color:#6f6230;margin-top:3px}
+
+.view{background:rgba(255,253,247,.65);border-left:1px solid rgba(80,60,30,.12);border-right:1px solid rgba(80,60,30,.12)}
+.view-h{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.view-h h3{margin:0;font-size:1.12rem}
+.view-intro{font-size:.88rem;color:#5d5340;margin:0 0 10px}
+.doc{border:1px solid var(--line);border-radius:6px;background:#fff;margin:8px 0;overflow:hidden}
+.doc-h{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:10px 12px;min-height:56px}
+.doc-h .kind{flex:0 0 auto;font-size:.68rem;font-weight:850;border-radius:3px;padding:2px 7px}
+.kind.old{background:#f3e3cf;color:var(--old)}.kind.late{background:#dfeaf0;color:var(--late)}.kind.prop{background:#f5eee0;color:#856339}
+.doc-h .t{flex:1;font-size:.9rem;font-weight:750;line-height:1.35}
+.doc-h .st{font-size:.7rem;font-weight:800;color:#2c655b;white-space:nowrap}
+.doc-b{border-top:1px dashed #e2d8c2;padding:10px 14px 12px;background:#fffdf7;animation:open .2s ease-out}
+@keyframes open{0%{opacity:.3}100%{opacity:1}}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.8rem;margin:0 0 8px}
+.facts dt{color:#7a6c50;font-weight:750}.facts dd{margin:0}
+.doc-b p{margin:6px 0;font-size:.98rem}
+.doc-b p.det{font-size:.86rem;color:#4b5f63;background:#f3eee2;border-radius:5px;padding:7px 9px}
+.warnline{font-size:.76rem;color:#7a3b2e;background:#fbe9e2;border-radius:4px;padding:4px 8px;margin:6px 0}
+.keep{min-height:44px;padding:6px 16px;border-radius:8px;border:1px solid var(--dark);background:var(--dark);color:#fff;font-weight:800;font-size:.88rem}
+.keep.out{background:#fff;color:var(--dark)}
+
+.panelcol{display:flex;flex-direction:column;gap:10px}
+.board{background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 12px 26px rgba(60,45,20,.16);padding:14px 16px;position:relative}
+.board::before,.board::after{content:"";position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8d3a4,#9b7a3f)}
+.board::before{left:18px}.board::after{right:18px}
+.board h3{margin:0;font-family:Georgia,"Noto Serif KR",serif;font-size:1.08rem}
+.board .sub{font-size:.68rem;color:#856339;background:#f5eee0;border-radius:3px;padding:1px 6px;display:inline-block;margin-top:3px}
+.sentence{margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.word{min-height:46px;padding:6px 12px;border-radius:6px;border:1.5px dashed #cdbf9f;background:#fff;font-size:1.08rem;font-weight:700}
+.word.target{border-color:var(--warn);background:#fbe0d6;color:#6a2e23;border-style:solid}
+.word.broken{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--warn);color:#9a8f7c;animation:crack .4s ease-out}
+@keyframes crack{0%{transform:rotate(0)}30%{transform:rotate(-3deg) scale(1.05)}60%{transform:rotate(2deg)}100%{transform:none}}
+.hint{font-size:.84rem;color:#6b5e45;margin:6px 0 0}
+.stepbox{border-top:2px solid #e2d8c2;margin-top:10px;padding-top:10px}
+.stepbox h4{margin:0 0 6px;font-size:.88rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;text-align:left;border-radius:6px;border:1.5px solid var(--tag-d);background:var(--tag);color:#3f3013;padding:5px 10px;font-size:.8rem;font-weight:750;max-width:100%}
+.chip.sel{outline:3px solid #f1b870;background:#f6ead0}
+.chip small{display:block;font-size:.66rem;font-weight:700;color:#7a5a24}
+.act{min-height:48px;padding:8px 18px;border-radius:8px;border:0;background:var(--dark);color:#fff;font-weight:800;margin-top:10px}
+.act:disabled{background:#9aa9a6}
+.cls{display:grid;gap:8px}
+.cls .r{display:grid;gap:5px;font-size:.8rem}
+.cls .r b{font-size:.74rem;color:#6b5e45}
+.cls .r button{min-height:44px;text-align:left;padding:6px 10px;border-radius:6px;border:1px solid #c6b893;background:#fff;font-size:.84rem;font-weight:650;word-break:keep-all}
+.cls .r button.sel{background:var(--dark);color:#fff;border-color:var(--dark)}
+.opts{display:grid;gap:6px}
+.opts button{text-align:left;min-height:52px;padding:8px 12px;border-radius:6px;border:1.5px solid #d8ccb0;background:#fff;font-size:.92rem;font-weight:650;word-break:keep-all}
+.opts button.no{opacity:.55;text-decoration:line-through}
+.printed{font-family:Georgia,"Noto Serif KR",serif;font-size:1.04rem;line-height:1.55;margin:10px 0 6px;animation:open .5s ease-out}
+.srcs{display:flex;flex-wrap:wrap;gap:5px;font-size:.72rem}
+.srcs span{background:var(--tag);color:#4f3d17;font-weight:800;border-radius:3px;padding:2px 7px}
+.stamp{position:absolute;right:16px;top:12px;border:3px solid var(--green);color:var(--green);font-weight:900;padding:3px 9px;border-radius:4px;transform:rotate(-8deg);font-size:.86rem;animation:stamp .4s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:.9}}
+.notebook{background:#183840;color:#eef3f1;border-radius:8px;padding:10px 12px}
+.notebook h4{margin:0 0 6px;font-size:.78rem;color:#d3ba8c;letter-spacing:.06em}
+.notebook .chips .chip{font-size:.76rem}
+.notebook .empty{font-size:.82rem;color:#9fb6b4}
+
+/* 지우 대화 (조사 무대 안) */
+.say{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:20;width:min(720px,calc(100% - 24px));background:rgba(255,253,247,.98);border-top:4px solid var(--brass);border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.28);padding:12px 16px 12px 88px;animation:sayin .25s ease-out}
+@keyframes sayin{0%{opacity:0;transform:translate(-50%,10px)}100%{opacity:1;transform:translate(-50%,0)}}
+.say .face{position:absolute;left:14px;top:12px;width:60px;height:60px;border-radius:50%;object-fit:cover;border:3px solid #efe5cf;background:#20454b}
+.say p{margin:2px 0 6px;font-size:1.02rem;font-weight:650;word-break:keep-all}
+.say .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.say .row button{min-height:40px;padding:4px 16px;border-radius:8px;border:1px solid #c6b893;background:#fff;font-weight:800}
+
+/* 연표 벽 */
+.timeline{background:#f4efe3;border-top:3px solid #bdac8a;padding:8px 18px 8px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;font-size:.74rem}
+.tl-h{grid-column:1/-1;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tl-h b{font-size:.82rem;color:#4f4330}.tl-h span{color:#7a6c50}
+.lane-l{font-weight:800;color:#6b5e45;align-self:center;font-size:.7rem}
+.axis,.lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-height:26px}
+.axis div{text-align:center;font-weight:800;color:#5d5340;border-bottom:2px solid #c9bb98;padding-bottom:2px;font-size:.72rem}
+.axis div.later{color:#a9a08e;border-color:#ded5c1}
+.lane{position:relative}
+.lane .shade{grid-row:1;background:repeating-linear-gradient(135deg,rgba(201,187,152,.18) 0 6px,transparent 6px 12px);border-radius:3px}
+.pin{grid-row:1;border-radius:4px;padding:2px 7px;font-weight:750;line-height:1.3;animation:pin .35s cubic-bezier(.2,1.4,.4,1);word-break:keep-all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes pin{0%{transform:translateY(-8px);opacity:0}100%{transform:none;opacity:1}}
+.pin.ev{background:#2c4a4a;color:#f3efe4}.pin.ev::before{content:"● "}
+.pin.doc1{background:#f3e3cf;color:var(--old);border:1px solid #d8b892}.pin.doc1::before{content:"■ "}
+.pin.scrap{background:rgba(164,75,60,.12);color:#7a3b2e;border:1px dashed #c58d80}
+.later-row{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:#7a6c50}
+.later-row .pin{background:#dfeaf0;color:var(--late);animation:none}.later-row .pin::before{content:"◆ "}
+
+/* 툴팁 */
+.term{border-bottom:2px dotted currentColor;cursor:help}
+.tip{position:fixed;z-index:60;max-width:240px;background:#102a31;color:#f3efe4;font-size:.82rem;line-height:1.45;padding:7px 10px;border-radius:6px;box-shadow:0 8px 18px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+
+/* 1장 마무리 */
+.end{position:fixed;inset:0;z-index:45;background:rgba(11,31,36,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.endcard{background:var(--paper);border-radius:10px;max-width:760px;width:100%;padding:22px 26px;box-shadow:0 20px 40px rgba(0,0,0,.4);max-height:100%;overflow:auto}
+.endcard h2{margin:0 0 4px;font-family:Georgia,"Noto Serif KR",serif}
+.endcard .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.endcard .box{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:.9rem}
+.endcard .box b{display:block;font-size:.78rem;color:#6b5e45;margin-bottom:4px}
+.endcard .strike{text-decoration:line-through;color:#9a8f7c}
+
+@media (max-width:980px){
+  .game{height:auto;min-height:100dvh;overflow:visible;grid-template-rows:auto auto auto}
+  .bar{flex-wrap:wrap;padding:8px 12px;gap:8px}.steps{margin-left:0}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .col{overflow:visible}
+  .places{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .place .cnt{position:static;grid-column:2}
+  .say{position:fixed;bottom:8px}
+  .timeline{grid-template-columns:minmax(0,1fr);overflow-x:auto}
+  .lane-l{display:none}.later-row{grid-column:1}
+  .axis,.lane{min-width:560px}
+  .vnbox{padding:46px 16px 14px;margin-bottom:12px}.vnbox .face{left:16px;top:-40px;width:76px;height:76px}
+  .vnbox .line{font-size:1.05rem}
+  .draftcard{left:16px;right:16px;top:auto;bottom:250px;max-width:none}
+  .endcard .grid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 지우 VN 장면 -->
+<section class="vn" id="vn" aria-live="polite">
+  <img class="bg" id="vnBg" src="../../democracy-1980/art/01_prologue.webp" alt="" onerror="this.style.display='none'">
+  <span class="credit">창작 일러스트 · 실제 사료 아님 · 시안(저장 없음)</span>
+  <div class="chap" id="vnChap">1장 · 패널 ①<b>「갑자기」</b></div>
+  <div class="draftcard" id="draftCard">
+    <small>지우의 전시 패널 초안</small>
+    <ol><li class="focus">광주에서 갑자기 시위가 시작됐다</li><li>광주에서는 충돌이 벌어졌다</li><li>광주는 무질서했다</li></ol>
+    <span class="tagx">학습용 재구성 · 실제 1980년 신문 지면/원문 아님</span>
+  </div>
+  <div class="vnbox">
+    <img class="face" id="vnFace" src="../../democracy-1980/art/jiwoo_avatar.webp" alt="" onerror="this.style.visibility='hidden'">
+    <div class="who">지우<small>같은 반 친구 · 가상 인물</small></div>
+    <div class="line" id="vnLine"></div>
+    <div class="choices" id="vnChoices"></div>
+    <div class="row"><span class="note" id="vnNote" hidden>시안 대사 · 미승인</span><button class="vnbtn" id="vnSkip" type="button">대화 건너뛰기</button><button class="vnbtn main" id="vnNext" type="button">다음 ▶</button></div>
+  </div>
+</section>
+
+<!-- 조사 무대 -->
+<div class="game" id="game" aria-hidden="true">
+  <header class="bar">
+    <div class="wordmark">HISTORY FILES <em>/ 1980</em></div>
+    <span class="proto">시안 · 저장 없음</span>
+    <div class="steps" id="steps"><span>① 낱말 지목</span><span>② 증거 제시</span><span>③ 확인 범위</span><span>④ 고쳐 쓰기</span></div>
+    <button class="talkbtn" id="talkBtn" type="button"><img src="../../democracy-1980/art/jiwoo_curious.webp" alt="" onerror="this.style.display='none'">지우에게 묻기</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="col" aria-labelledby="placesH">
+      <h2 id="placesH">조사 장소 · 2026년</h2>
+      <div class="places" id="places"></div>
+      <div class="memo" id="memo"></div>
+    </section>
+
+    <section class="col view" id="view" aria-live="polite"></section>
+
+    <section class="col panelcol">
+      <article class="board" id="board" aria-labelledby="boardH">
+        <h3 id="boardH">패널 ① 사건 배경·시작</h3>
+        <span class="sub">학습용 재구성 · 실제 1980년 지면 아님</span>
+        <div class="sentence" id="sentence"></div>
+        <div id="stepArea"></div>
+      </article>
+      <div class="notebook">
+        <h4>조사 수첩 <span id="nbCount"></span></h4>
+        <div class="chips" id="nbChips"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="timeline" aria-label="연표 벽">
+    <div class="tl-h"><b>연표 벽</b><span>자료를 열면 사건과 문서가 제자리에 붙습니다 · ● 사건 ■ 그때 만든 문서 ◆ 뒤에 만든 자료(사건 축에 꽂지 않음)</span></div>
+    <div class="lane-l"></div>
+    <div class="axis" id="axis"></div>
+    <div class="lane-l">● 사건</div><div class="lane" id="laneEv"></div>
+    <div class="lane-l">■ 그때 문서</div><div class="lane" id="laneDoc"></div>
+    <div class="lane-l">◆ 뒤에 만든 자료</div><div class="later-row" id="laneLate"><span style="color:#a9a08e">아직 없음</span></div>
+  </footer>
+
+  <div class="say hidden" id="say" role="status" aria-live="polite">
+    <img class="face" id="sayFace" src="" alt="" onerror="this.style.visibility='hidden'">
+    <p id="sayText"></p>
+    <div class="row"><span class="note" style="font-size:.66rem;color:#8d6b3a;background:#f5eee0;border-radius:3px;padding:1px 6px">시안 대사 · 미승인</span><button type="button" id="sayOk">알겠어</button></div>
+  </div>
+</div>
+
+<div class="end hidden" id="end"><div class="endcard" id="endCard" role="dialog" aria-modal="true" aria-labelledby="endH"></div></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+/* ========== 자료: 본문은 정본 index.html SOURCES 값 그대로 ========== */
+const DOCS = {
+  'J-SCRAP':{place:'scrap',kind:'prop',kindLabel:'2026 소품',
+    title:'지우의 신문 스크랩 묶음 · 2026년 수집 · 오려 붙인 지면',
+    made:'2026년 (지우가 도서관에서 모음)',about:'1980년 5월 18일 이후 지면',type:'학습용 소품 · 실제 지면 아님',
+    short:'스크랩 묶음은 5월 18일 이후 날짜의 지면만 모여 있다. 그 전 날짜의 지면은 이 묶음에 없다.',
+    detail:'이 묶음만으로는 5월 18일 전에 무슨 일이 있었는지 알 수 없다. 다른 생산자의 기록이 필요하다.'},
+  'A-S1':{place:'web',kind:'late',kindLabel:'후대 해설',
+    title:'우리역사넷(국사편찬위원회) · 뒤에 작성 · 역사 해설 문단 1',
+    made:'1980년 이후 작성된 역사 해설',about:'1979년 12·12 이후 ~ 1980년 봄',type:'후대 역사 해설',
+    short:'신군부가 권력을 장악한 뒤 민주화 요구가 확대됐다.',
+    detail:'12·12 이후 군 지휘권 장악, 서울의 봄을 거친 민주화 요구의 맥락을 확인한다.'},
+  'A-S2':{place:'web',kind:'late',kindLabel:'후대 해설',
+    title:'우리역사넷(국사편찬위원회) · 뒤에 작성 · 역사 해설 문단 2',
+    made:'1980년 이후 작성된 역사 해설',about:'1980년 5월 17일',type:'후대 역사 해설',
+    short:'5·17 비상계엄이 전국으로 확대됐다.',
+    detail:'5·17의 전국 비상계엄 확대와 정치·사회활동 제약을 사건의 맥락으로 연결한다.'},
+  'A-S3':{place:'web',kind:'late',kindLabel:'후대 해설',
+    title:'우리역사넷(국사편찬위원회) · 뒤에 작성 · 역사 해설 문단 3',
+    made:'1980년 이후 작성된 역사 해설',about:'1980년 5월 18일',type:'후대 역사 해설',
+    short:'5·18 전남대학교 앞 시위에 계엄군이 강경 진압으로 대응했다.',
+    detail:'시민의 시위를 강경 진압의 정당화 사유로 제시하지 않으며 군의 행동 주체를 분명히 한다.'},
+  'B-S1':{place:'archive',kind:'old',kindLabel:'1980 당시',
+    title:'1980년 당시 문건 · 1980년 5월 작성 · 보도검열 지침',
+    made:'1980년 5월 (5·17 조치 이후)',about:'계엄 아래 보도검열 방침',type:'당시 문건 (오픈아카이브 소장)',
+    short:'계엄포고령에 의한 보도검열 실시와 5·17 계엄 확대조치 비판 제한.',
+    detail:'원문에는 계엄포고령 제10호 2-나항에 따른 보도검열 방침과 비상계엄 확대조치 비판 제한이 함께 나타난다.'},
+  'B-X1':{place:'archive',kind:'late',kindLabel:'후대 보도',
+    title:'연합뉴스 · 2017.5.16. 보도 · 옛 신문 제작 대장 소개',
+    made:'2017년 5월 16일 보도',about:'1980년 6월 4일자 신문 제작 대장',type:'후대 보도',
+    short:'1980년 6월 4일자 신문 제작 대장에 기사가 삭제된 검열 흔적이 남아 있었다는 사실이 2017년 보도로 알려졌다.',
+    detail:'지면·대장 이미지는 싣지 않고 보도 내용만 요약했다. 자료가 다루는 날짜가 5월 18일 전인지 비교해 보자.'}
+};
+const PLACES = [
+  {id:'scrap',ic:'📰',name:'도서관 신문 스크랩',sub:'지우가 모은 자료',intro:'지우가 초안을 쓸 때 본 스크랩입니다. 이 묶음이 다루는 기간부터 확인해 보세요.',docs:['J-SCRAP']},
+  {id:'web',ic:'💻',name:'우리역사넷',sub:'온라인 역사 해설',intro:'국사편찬위원회가 운영하는 역사 해설 사이트입니다. 1980년 이후에 정리된 글입니다.',docs:['A-S1','A-S2','A-S3']},
+  {id:'archive',ic:'🗄️',name:'민주화운동 기록 아카이브',sub:'온라인 기록 보관소',intro:'그때 만들어진 문서와, 뒤에 그 문서를 소개한 보도가 함께 있습니다. 만든 때를 구별해 보세요.',docs:['B-S1','B-X1']},
+  {id:'desk',ic:'📝',name:'동아리 선생님 책상',sub:'메모 확인',intro:'',docs:[]}
+];
+/* ③ 단계: 이 기록으로 확인할 수 있는 것 (기록이 직접 말하는 것 vs 뒤의 해설이 설명하는 것) */
+const CONFIRM = {
+  'A-S1':[{ok:true,t:'뒤에 정리된 해설이, 12·12 이후 신군부의 권력 장악과 민주화 요구 확대를 설명한다.'},{t:'1980년 봄 시민들이 직접 남긴 요구문의 내용이다.'}],
+  'A-S2':[{ok:true,t:'뒤에 정리된 해설이, 5·17에 비상계엄이 전국으로 확대됐다고 설명한다.'},{t:'계엄 확대를 발표한 당시 정부 문서의 원문이다.'}],
+  'A-S3':[{ok:true,t:'뒤에 정리된 해설이, 5·18 전남대 앞 시위에 계엄군이 강경 진압으로 대응했다고 설명한다.'},{t:'5월 18일 전남대 앞에 있던 사람이 그날 직접 쓴 기록이다.'}],
+  'B-S1':[{ok:true,t:'그때 이미 계엄 확대조치에 대한 비판을 막는 보도검열 방침이 있었다.'},{t:'계엄 확대조치가 옳았다는 것이 확인된다.'}]
+};
+Object.values(CONFIRM).forEach(a=>{if(Math.random()<.5)a.reverse()});
+const PANEL_TEXT = '신군부의 권력 장악과 5·17 비상계엄 확대 속에서 민주화 요구와 5·18 광주의 저항이 이어졌다.';
+const DRAFT_WORDS = ['광주에서','갑자기','시위가','시작됐다'];
+const TARGET_WORD = 1;
+const REWRITES = [
+  {id:'rw_context',text:PANEL_TEXT,ok:true},
+  {id:'rw_local_only',text:'서울의 민주화 요구와 상관없이, 광주에서만 불만이 터져 시위가 일어났다.',why:'우리가 연 해설에는 민주화 요구가 광주 밖에서도 커졌다고 나와. 광주만의 일로 떼어 낼 수 없어.'},
+  {id:'rw_armed_first',text:'시민들이 먼저 무장하자 계엄군의 진압이 시작됐다.',why:'우리가 모은 자료는 계엄 확대와 진압을 말할 뿐, 무장이 먼저였다는 근거는 없어. 무장 문제는 2장에서 따로 확인하자.'}
+];
+const TERMS = {
+  '신군부':'12·12 사태로 군권을 잡은 전두환 중심의 군인 세력',
+  '비상계엄':'전시 등 비상시 군이 행정·사법 사무를 맡는 조치',
+  '계엄군':'계엄 아래 투입된 군 부대',
+  '서울의 봄':'10·26 뒤 1980년 봄, 민주화 요구가 커진 시기',
+  '12·12':'1979년 전두환 등 군부 세력이 군권을 장악한 사건',
+  '계엄포고령':'계엄사령관이 국민에게 지켜야 할 사항을 알리는 명령',
+  '보도검열':'신문·방송 기사를 싣기 전에 당국이 검사·삭제하는 일'
+};
+const FACES = {smile:'../../democracy-1980/art/jiwoo_avatar.webp',curious:'../../democracy-1980/art/jiwoo_curious.webp',neutral:'../../democracy-1980/art/jiwoo_neutral.webp'};
+const AXIS = ['1979.12.12','1980 봄','5.17','5.18','5.19~21','5.22~26','5.27'];
+/* 연표 위치: 사건 축(1~7열)·그때 문서 축. 뒤에 만든 자료는 축에 꽂지 않음(GPT v1.6 §2) */
+const PINS = {
+  'A-S1':{lane:'ev',col:'1 / 3',label:'신군부 권력 장악 · 민주화 요구'},
+  'A-S2':{lane:'ev',col:'3 / 4',label:'비상계엄 전국 확대'},
+  'A-S3':{lane:'ev',col:'4 / 5',label:'전남대 앞 시위 · 강경 진압'},
+  'B-S1':{lane:'doc',col:'3 / 4',label:'검열 지침 (5·17 이후)'},
+  'J-SCRAP':{lane:'doc',col:'4 / 8',label:'지우 스크랩이 다루는 기간 (5.18~)',cls:'scrap'}
+};
+const LATE_PINS = {'A-S1':'우리역사넷 해설','A-S2':'우리역사넷 해설','A-S3':'우리역사넷 해설','B-X1':'연합뉴스 2017.5.16. 보도 (다루는 문서: 1980.6.4 · 축 밖)'};
+
+/* ========== 대사 ========== */
+const INTRO = [
+  {face:'smile',lines:['여기 전학 와서 처음 맡은 일이 5월 기록 전시야.','금요일 개막이라 신문 스크랩을 보고 초안을 썼어.'],ok:true},
+  {face:'curious',lines:['선생님 메모가 붙어 있어. 스크랩은 5월 18일부터만 있는데…','그 전엔 무슨 일이 있었던 거야?'],ok:true},
+  {face:'curious',lines:['같이 확인해 줄래? 뭐부터 물어볼래?'],choice:true}
+];
+const QUESTIONS = [
+  {id:'q_period',text:'이 초안이 생략한 시기는 언제일까?',place:'scrap',reply:['좋아, 내 스크랩부터 보자.','어느 날짜부터 모았는지 나도 다시 볼게.']},
+  {id:'q_basis',text:'어떤 기록이 이 설명의 근거일까?',place:'web',reply:['그럼 역사 해설부터 찾아보자.','누가, 언제 쓴 글인지도 같이 보고.']},
+  {id:'q_other',text:'다른 생산자의 기록은 무엇을 보여 줄까?',place:'archive',reply:['기록 아카이브에 그때 문서가 있대.','만든 때가 다른 자료도 섞여 있으니 조심하자.']}
+];
+const R = {
+  firstOpen:{face:'smile',lines:['자료마다 만든 사람과 때가 달라.','제목만 보고는 내용을 알 수 없네.']},
+  scrapOpen:{face:'curious',lines:['내 스크랩은 정말 18일부터야.','그 전 일은 다른 기록에서 찾아야겠어.']},
+  keep3:{face:'smile',lines:['수첩이 채워지고 있어.','이제 초안의 어느 낱말이 문제인지 짚어 볼까?']},
+  wrongWord:{face:'neutral',lines:['시위가 일어난 건 기록에도 있어.','어느 낱말이 앞의 일을 지워 버렸을까?']},
+  rightWord:{face:'curious',lines:['맞아, ‘갑자기’라고 쓰면 그 전 일이 사라져.','수첩에서 증거를 골라 보여 줘.']},
+  noteEmpty:{face:'curious',lines:['수첩이 비어 있어.','장소를 돌아보고 자료를 챙겨 오자.']},
+  ev_scrap:{face:'neutral',lines:['내 스크랩은 18일부터라 그 전 일이 안 나와.','이걸로는 ‘갑자기’를 반박할 수 없어.']},
+  ev_june:{face:'neutral',lines:['이건 6월 신문 대장을 소개한 2017년 보도야.','5월 18일 전 상황을 보여 주지는 못해.']},
+  ev_day:{face:'neutral',lines:['이건 5월 18일 당일의 일이야.','‘갑자기’ 앞에 무엇이 있었는지가 필요해.']},
+  ev_noCtx:{face:'curious',lines:['바로 앞의 조치는 확인했어.','그 조치는 어떤 흐름 속에서 나온 걸까?']},
+  ev_noDecree:{face:'curious',lines:['권력 장악과 민주화 요구의 흐름은 보여.','그럼 5월 18일 바로 전엔 무슨 일이 있었지?']},
+  ev_allLate:{face:'curious',lines:['둘 다 뒤에 정리된 해설이네.','1980년 그때 만든 기록으로도 확인돼?']},
+  ev_ok:{face:'smile',lines:['이 정도면 ‘갑자기’는 못 쓰겠다!','그런데 이 자료들, 각각 언제 만든 거였지?']},
+  clsWrong:{face:'neutral',lines:['‘만든 때’와 ‘자료 성격’을 다시 봐.','그 자료가 실제로 보여 주는 만큼만 말해야 해.']},
+  clsOk:{face:'smile',lines:['그때 문서와 뒤의 해설이 같은 흐름을 가리켜.','이제 패널 문장을 고쳐 쓰자.']},
+  done:{face:'smile',lines:['5월 18일 전에도 일이 이어져 있었구나.','이제 ‘갑자기’라고는 못 쓰겠다.']}
+};
+const MEMO_TEXT = '‘갑자기’? 그 전엔 무슨 일이 있었지?';
+const MEMO_TIP = '자료마다 누가, 언제 만든 건지부터 봐 줘.';
+const MEMO_BY = '동아리 지도교사(가상)';
+
+/* ========== 상태 (choices 2.0 정의용 관찰값 — 저장하지 않음) ========== */
+const S = {question:null,place:null,opened:[],openOrder:[],kept:[],step:0,wordTries:[],evidenceTries:[],presented:[],cls:{},clsTries:0,rewriteTries:[],done:false,startedAt:Date.now(),seen:{}};
+window.__ch1 = S;
+const $ = id => document.getElementById(id);
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+
+/* 툴팁 — DOM 노드로만 생성, 위치는 top:-9999px 측정 후 배치 */
+function withTerms(parent,text){
+  const keys=Object.keys(TERMS).sort((a,b)=>b.length-a.length);let rest=text;
+  while(rest.length){let best=-1,key=null;for(const k of keys){const i=rest.indexOf(k);if(i>=0&&(best<0||i<best)){best=i;key=k}}
+    if(best<0){parent.appendChild(document.createTextNode(rest));break}
+    if(best>0)parent.appendChild(document.createTextNode(rest.slice(0,best)));
+    const t=el('span','term',key);t.tabIndex=0;t.dataset.tip=TERMS[key];parent.appendChild(t);rest=rest.slice(best+key.length)}
+  return parent}
+function showTip(t){const tip=$('tip');tip.textContent=t.dataset.tip;tip.style.left='0px';tip.style.top='-9999px';tip.classList.add('on');
+  const h=tip.offsetHeight,w=tip.offsetWidth,r=t.getBoundingClientRect();let top=r.top-h-8;if(top<6)top=r.bottom+8;
+  tip.style.left=Math.min(Math.max(6,r.left+r.width/2-w/2),innerWidth-w-6)+'px';tip.style.top=top+'px'}
+function hideTip(){$('tip').classList.remove('on')}
+document.addEventListener('pointerover',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('pointerout',e=>{if(e.target.closest('.term'))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('focusout',hideTip);
+
+/* ========== VN ========== */
+let lastStep=0;
+let vnQueue=[],vnIdx=0,vnDone=null;
+function vnShow(bg,chap,beats,onDone){
+  $('vn').classList.remove('hidden');$('game').setAttribute('aria-hidden','true');
+  $('vnBg').src=bg;$('vnChap').classList.toggle('hidden',!chap);vnQueue=beats;vnIdx=0;vnDone=onDone;vnRender();$('vnNext').focus()}
+function vnRender(){
+  const b=vnQueue[vnIdx];$('vnFace').src=FACES[b.face]||FACES.neutral;$('vnLine').textContent=b.lines.join(' ');
+  $('vnNote').hidden=!!b.ok;const ch=$('vnChoices');ch.textContent='';
+  if(b.choice){QUESTIONS.forEach(q=>{const bt=el('button',null,'「'+q.text+'」');bt.type='button';bt.onclick=()=>pickQuestion(q);ch.appendChild(bt)});
+    $('vnNext').classList.add('hidden');$('vnSkip').classList.add('hidden');setTimeout(()=>ch.firstChild&&ch.firstChild.focus(),0)}
+  else{$('vnNext').classList.remove('hidden');$('vnSkip').classList.toggle('hidden',vnIdx>=vnQueue.length-1)}
+}
+function vnNext(){if(vnIdx<vnQueue.length-1){vnIdx++;vnRender()}else vnEnd()}
+function vnSkipTo(){const ci=vnQueue.findIndex(b=>b.choice);if(ci>vnIdx){vnIdx=ci;vnRender()}else vnEnd()}
+function vnEnd(){$('vn').classList.add('hidden');$('game').removeAttribute('aria-hidden');const f=vnDone;vnDone=null;if(f)f()}
+$('vnNext').onclick=vnNext;$('vnSkip').onclick=vnSkipTo;
+function pickQuestion(q){S.question=q.id;vnQueue=[{face:'smile',lines:q.reply}];vnIdx=0;$('draftCard').classList.add('hidden');vnRender();
+  vnDone=()=>{S.place=q.place;render()}}
+
+/* ========== 지우 대화 (무대 안) ========== */
+function say(beat,once){if(once){if(S.seen[once])return;S.seen[once]=true}
+  $('sayFace').src=FACES[beat.face]||FACES.neutral;$('sayText').textContent=beat.lines.join(' ');$('say').classList.remove('hidden');
+  const s=$('say');s.style.animation='none';void s.offsetWidth;s.style.animation=''}
+$('sayOk').onclick=()=>$('say').classList.add('hidden');
+$('talkBtn').onclick=()=>{const hints=[
+  [0,{face:'curious',lines:['자료를 열면 만든 때와 다루는 때가 보여.','초안에서 문제인 낱말을 먼저 짚어 볼래?']}],
+  [1,{face:'curious',lines:['5월 18일 전 일을 보여 주는 자료가 필요해.','만든 사람이 다른 자료도 하나 넣어 보자.']}],
+  [2,{face:'curious',lines:['자료를 열었을 때 ‘만든 때’ 줄을 봐.','1980년에 만든 건지, 그 뒤에 쓴 건지.']}],
+  [3,{face:'curious',lines:['우리가 모은 자료가 말하는 범위 안에서','가장 정확한 문장을 골라 보자.']}]];
+  const h=(hints.find(x=>x[0]===S.step)||hints[0])[1];say(h)};
+
+/* ========== 조사 ========== */
+function openDoc(id){if(!S.opened.includes(id)){S.opened.push(id);S.openOrder.push({id,t:Date.now()-S.startedAt})}
+  if(id==='J-SCRAP')say(R.scrapOpen,'scrapOpen');else if(S.opened.filter(x=>x!=='J-SCRAP').length===1)say(R.firstOpen,'firstOpen');
+  render(id)}
+function toggleKeep(id){const i=S.kept.indexOf(id);if(i>=0)S.kept.splice(i,1);else S.kept.push(id);
+  S.presented=S.presented.filter(x=>S.kept.includes(x));if(S.kept.length>=3)say(R.keep3,'keep3');render(id)}
+
+/* ========== 반박 단계 ========== */
+function pickWord(i){if(S.step!==0)return;S.wordTries.push(DRAFT_WORDS[i]);
+  if(i!==TARGET_WORD){say(R.wrongWord);return}
+  S.step=1;say(S.kept.length?R.rightWord:R.noteEmpty);render()}
+function togglePresent(id){if(S.step!==1)return;const i=S.presented.indexOf(id);if(i>=0)S.presented.splice(i,1);else if(S.presented.length<3)S.presented.push(id);render()}
+function presentEvidence(){const p=[...S.presented];if(!p.length)return;S.evidenceTries.push(p);
+  const has=id=>p.includes(id);let r=null;
+  if(has('J-SCRAP'))r=R.ev_scrap;else if(has('B-X1'))r=R.ev_june;
+  else{const ctx=has('A-S1'),decree=has('A-S2')||has('B-S1');
+    if(!ctx&&!decree)r=has('A-S3')?R.ev_day:R.ev_noDecree;
+    else if(!ctx)r=R.ev_noCtx;else if(!decree)r=has('A-S3')?R.ev_day:R.ev_noDecree;
+    else if(!has('B-S1'))r=R.ev_allLate}
+  if(r){say(r);render();return}
+  S.step=2;S.cls={};say(R.ev_ok);render()}
+function setCls(id,v){S.cls[id]=v;render()}
+function checkCls(){S.clsTries++;const ok=S.presented.every(id=>CONFIRM[id][S.cls[id]]&&CONFIRM[id][S.cls[id]].ok);
+  if(!ok){say(R.clsWrong);return}S.step=3;say(R.clsOk);render()}
+function pickRewrite(rw){if(S.done)return;S.rewriteTries.push(rw.id);
+  if(!rw.ok){say({face:'neutral',lines:[rw.why]});render();return}
+  S.done=true;S.step=4;S.finishedSec=Math.round((Date.now()-S.startedAt)/1000);render();say(R.done)}
+
+/* ========== 그리기 ========== */
+function render(focusDoc){
+  // 단계 표시
+  [...$('steps').children].forEach((s,i)=>{s.className=i<S.step?'done':(i===S.step&&!S.done?'on':'')});
+  // 장소
+  const pl=$('places');pl.textContent='';
+  PLACES.forEach(p=>{const b=el('button','place'+(S.place===p.id?' on':''));b.type='button';
+    b.appendChild(el('span','ic',p.ic));b.appendChild(el('b',null,p.name));b.appendChild(el('small',null,p.sub));
+    const q=QUESTIONS.find(x=>x.id===S.question);if(q&&q.place===p.id&&!S.opened.some(id=>DOCS[id].place===p.id))b.appendChild(el('span','rec','먼저 가 보기'));
+    if(p.docs.length){const n=p.docs.filter(id=>S.opened.includes(id)).length;b.appendChild(el('span','cnt',n+'/'+p.docs.length+' 열람'))}
+    b.onclick=()=>{S.place=p.id;render()};pl.appendChild(b)});
+  // 메모
+  const m=$('memo');m.textContent=MEMO_TEXT+' ';if(S.place==='desk'){m.appendChild(document.createElement('br'));m.appendChild(document.createTextNode(MEMO_TIP))}
+  m.appendChild(el('span',null,'— '+MEMO_BY));
+  // 장소 화면
+  const v=$('view');v.textContent='';const P=PLACES.find(p=>p.id===S.place);
+  if(!P){const h=el('div','view-h');h.appendChild(el('h3',null,'어디부터 조사할까요?'));v.appendChild(h);v.appendChild(el('p','view-intro','왼쪽 장소를 고르세요. 장소와 자료는 몇 번이든 다시 볼 수 있습니다.'))}
+  else{const h=el('div','view-h');h.appendChild(el('h3',null,P.ic+' '+P.name));v.appendChild(h);
+    if(P.id==='desk'){v.appendChild(el('p','view-intro','책상 위 메모가 왼쪽 아래에 붙어 있습니다. 자료를 열면 「만든 때」와 「다루는 때」가 따로 적혀 있습니다.'))}
+    else v.appendChild(el('p','view-intro',P.intro));
+    P.docs.forEach(id=>v.appendChild(docNode(id,focusDoc===id)))}
+  // 패널 문장
+  const se=$('sentence');se.textContent='';
+  if(S.done){const pr=el('p','printed');withTerms(pr,PANEL_TEXT);se.appendChild(pr)}
+  else DRAFT_WORDS.forEach((w,i)=>{const b=el('button','word'+(S.step>0&&i===TARGET_WORD?' target':''),w);b.type='button';
+    if(S.step>=3&&i===TARGET_WORD)b.classList.add('broken');b.disabled=S.step!==0;b.onclick=()=>pickWord(i);se.appendChild(b)});
+  // 단계별 영역
+  const st=$('stepArea');st.textContent='';const box=el('div','stepbox');
+  if(S.step===0){box.appendChild(el('h4',null,'① 초안에서 앞의 일을 지워 버린 낱말을 누르세요'));box.appendChild(el('p','hint','자료를 먼저 조사해도 되고, 낱말부터 짚어도 됩니다.'))}
+  else if(S.step===1){box.appendChild(el('h4',null,'② 수첩에서 증거를 1~3장 골라 제시하세요'));
+    if(!S.kept.length)box.appendChild(el('p','hint','수첩이 비어 있어요. 자료를 열어 「수첩에 챙기기」를 누르세요.'));
+    const c=el('div','chips');S.kept.forEach(id=>c.appendChild(chipNode(id,S.presented.includes(id),()=>togglePresent(id))));box.appendChild(c);
+    const a=el('button','act','이 증거로 반박하기');a.type='button';a.disabled=!S.presented.length;a.onclick=presentEvidence;box.appendChild(a);
+    if(S.evidenceTries.length)box.appendChild(el('p','hint','다른 장소를 다시 조사해 수첩을 바꿔도 됩니다.'))}
+  else if(S.step===2){box.appendChild(el('h4',null,'③ 각 증거로 확인할 수 있는 것은 무엇인가요?'));
+    box.appendChild(el('p','hint','그때 만든 문서가 직접 보여 주는 것과, 뒤에 쓴 해설이 설명하는 것은 다릅니다.'));
+    const g=el('div','cls');S.presented.forEach(id=>{const r=el('div','r');r.appendChild(el('b',null,id+' · '+DOCS[id].kindLabel));
+      CONFIRM[id].forEach((o,k)=>{const b=el('button',S.cls[id]===k?'sel':'');b.type='button';withTerms(b,o.t);b.onclick=()=>setCls(id,k);r.appendChild(b)});g.appendChild(r)});
+    box.appendChild(g);const a=el('button','act','출처 확인');a.type='button';a.disabled=!S.presented.every(id=>S.cls[id]!==undefined);a.onclick=checkCls;box.appendChild(a)}
+  else if(S.step===3){box.appendChild(el('h4',null,'④ 패널 ①에 붙일 문장을 고르세요'));const o=el('div','opts');
+    REWRITES.forEach(rw=>{const b=el('button',S.rewriteTries.includes(rw.id)&&!rw.ok?'no':'');b.type='button';withTerms(b,rw.text);b.onclick=()=>pickRewrite(rw);o.appendChild(b)});box.appendChild(o)}
+  else{box.appendChild(el('h4',null,'출처 꼬리표'));const s=el('div','srcs');S.presented.forEach(id=>s.appendChild(el('span',null,id+' · '+DOCS[id].kindLabel)));box.appendChild(s);
+    const a=el('button','act','패널 ①을 전시 벽에 걸기');a.type='button';a.onclick=finish;box.appendChild(a)}
+  st.appendChild(box);
+  if(S.step!==lastStep){lastStep=S.step;if(S.step>0)box.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  if(S.done&&!$('board').querySelector('.stamp'))$('board').appendChild(el('div','stamp','전시 가능'));
+  // 수첩
+  $('nbCount').textContent='· '+S.kept.length+'장';const nb=$('nbChips');nb.textContent='';
+  if(!S.kept.length)nb.appendChild(el('span','empty','아직 챙긴 자료가 없습니다.'));
+  S.kept.forEach(id=>nb.appendChild(chipNode(id,false,()=>{S.place=DOCS[id].place;S.lastOpen=id;render()})));
+  renderTimeline();
+}
+function docNode(id,expand){const d=DOCS[id],w=el('div','doc'),h=el('button','doc-h');h.type='button';
+  h.appendChild(el('span','kind '+d.kind,d.kindLabel));h.appendChild(el('span','t',d.title));
+  h.appendChild(el('span','st',S.kept.includes(id)?'수첩 ✓':(S.opened.includes(id)?'열람함':'열어 보기')));
+  const open=S.opened.includes(id)&&S.lastOpen===id;
+  h.setAttribute('aria-expanded',String(open));h.onclick=()=>{if(S.lastOpen===id){S.lastOpen=null;render();return}S.lastOpen=id;openDoc(id)};w.appendChild(h);
+  if(open){const b=el('div','doc-b'),f=el('dl','facts');[['만든 때',d.made],['다루는 때',d.about],['자료 성격',d.type]].forEach(([k,v])=>{f.appendChild(el('dt',null,k));f.appendChild(el('dd',null,v))});
+    b.appendChild(f);const p1=el('p');withTerms(p1,d.short);b.appendChild(p1);const p2=el('p','det');withTerms(p2,d.detail);b.appendChild(p2);
+    if(d.kind==='late')b.appendChild(el('div','warnline','뒤에 만든 자료입니다. 1980년 그때의 원문이 아닙니다.'));
+    const k=el('button','keep'+(S.kept.includes(id)?' out':''),S.kept.includes(id)?'수첩에서 빼기':'수첩에 챙기기');k.type='button';k.onclick=()=>toggleKeep(id);b.appendChild(k);w.appendChild(b)}
+  return w}
+function chipNode(id,sel,fn){const d=DOCS[id],b=el('button','chip'+(sel?' sel':''));b.type='button';b.appendChild(el('small',null,d.kindLabel+' · '+id));b.appendChild(document.createTextNode(d.title.split(' · ')[0]+(d.title.match(/문단 \d/)?' '+d.title.match(/문단 \d/)[0]:'')+' · 다루는 때: '+d.about));b.onclick=fn;b.setAttribute('aria-pressed',String(!!sel));return b}
+function renderTimeline(){
+  const ax=$('axis');if(!ax.children.length)AXIS.forEach((a,i)=>ax.appendChild(el('div',i>=4?'later':'',a)));
+  ['laneEv','laneDoc'].forEach(l=>{const n=$(l);n.textContent='';const sh=el('div','shade');sh.style.gridColumn='5 / 8';sh.title='2장·3장에서 채움';n.appendChild(sh)});
+  S.opened.forEach(id=>{const p=PINS[id];if(!p)return;const n=el('div','pin '+(p.cls||(p.lane==='ev'?'ev':'doc1')),p.label);n.style.gridColumn=p.col;n.title=p.label;$(p.lane==='ev'?'laneEv':'laneDoc').appendChild(n)});
+  const late=$('laneLate');late.textContent='';const seen=new Set();
+  S.opened.forEach(id=>{const l=LATE_PINS[id];if(l&&!seen.has(l)){seen.add(l);late.appendChild(el('span','pin',l))}});
+  if(!seen.size)late.appendChild(el('span',null,'아직 없음'))}
+
+/* ========== 마무리 ========== */
+function finish(){vnShow('../../democracy-1980/art/02_timeline.webp',false,[{face:'smile',lines:R.done.lines},{face:'curious',lines:['다음은 ‘충돌’이야.','누가 먼저 무엇을 했는지 확인해야 해.']}],showEnd)}
+function showEnd(){const c=$('endCard');c.textContent='';c.appendChild(el('h2','', '1장 완료 · 패널 ① 전시 가능'));c.id='endCard';
+  const h=c.firstChild;h.id='endH';
+  c.appendChild(el('p','hint','시안은 여기까지입니다(2장 「충돌」·3장 「무질서」는 아직 없음). 저장·전송은 하지 않았습니다.'));
+  const g=el('div','grid');const b1=el('div','box');b1.appendChild(el('b',null,'지우의 처음 초안'));b1.appendChild(el('span','strike','광주에서 갑자기 시위가 시작됐다'));
+  const b2=el('div','box');b2.appendChild(el('b',null,'근거로 고친 패널 ①'));withTerms(b2,PANEL_TEXT);
+  const b3=el('div','box');b3.appendChild(el('b',null,'제시한 증거'));b3.appendChild(document.createTextNode(S.presented.map(id=>id+'('+DOCS[id].kindLabel+')').join(', ')));
+  const b4=el('div','box');b4.appendChild(el('b',null,'조사 기록 (교사 확인용 · 시안)'));
+  b4.appendChild(document.createTextNode(`열어 본 자료 ${S.opened.length}/6 · 증거 제시 ${S.evidenceTries.length}회 · 낱말 지목 ${S.wordTries.length}회 · 소요 ${Math.floor(S.finishedSec/60)}분 ${S.finishedSec%60}초`));
+  [b1,b2,b3,b4].forEach(x=>g.appendChild(x));c.appendChild(g);
+  const r=el('button','act','처음부터 다시');r.type='button';r.onclick=()=>location.reload();c.appendChild(r);
+  $('end').classList.remove('hidden');r.focus()}
+
+/* 시작 */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('say').classList.contains('hidden'))$('say').classList.add('hidden')}});
+render();
+vnShow('../../democracy-1980/art/01_prologue.webp',true,INTRO,()=>{});
+</script>
+</body>
+</html>
